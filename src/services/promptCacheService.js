@@ -21,6 +21,7 @@ import {
 class PromptCacheService {
   constructor() {
     this.collectionName = 'cached_prompts'
+    this.sharedWritesEnabled = false
     this.maxCacheSize = 20000
     this.similarityThreshold = 0.7
     this.isDisabled = false
@@ -223,6 +224,11 @@ class PromptCacheService {
    * Save prompt-response to cache
    */
   async saveToCache(prompt, response, metadata = {}) {
+    // Shared answers are read-only for browsers; see cached_prompts in firestore.rules.
+    if (!this.sharedWritesEnabled) {
+      return { saved: false, reason: 'read_only' }
+    }
+
     // Check if service is disabled due to quota exhaustion
     if (this.isServiceDisabled()) {
       console.log('⚠️ Cache disabled due to quota exhaustion - skipping cache save')
@@ -293,6 +299,8 @@ class PromptCacheService {
    * Update usage statistics
    */
   async updateUsageStats(cacheId) {
+    if (!this.sharedWritesEnabled) return
+
     try {
       const cacheRef = doc(db, this.collectionName, cacheId)
       

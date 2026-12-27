@@ -28,7 +28,6 @@ const Terms = lazy(() => import('./pages/Terms'))
 const Education = lazy(() => import('./pages/Education'))
 const AppHost = lazy(() => import('./pages/AppHost'))
 const AppGallery = lazy(() => import('./pages/AppGallery'))
-const DeleteApps = lazy(() => import('./pages/DeleteApps'))
 const Download = lazy(() => import('./pages/Download'))
 const MultiWindowManager = lazy(() => import('./components/MultiWindowManager'))
 
@@ -111,7 +110,6 @@ function App() {
                         <Route path="/education" element={<Education />} />
                         <Route path="/apps/:appId" element={<AppHost />} />
                         <Route path="/gallery" element={<AppGallery />} />
-                        <Route path="/delete-apps" element={<DeleteApps />} />
                         <Route path="/download" element={<Download />} />
                       </Routes>
                     </Suspense>

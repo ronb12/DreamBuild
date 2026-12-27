@@ -66,8 +66,13 @@ class FirebaseService {
 
       // Try to sign in anonymously, but don't fail if it doesn't work
       try {
-        await signInAnonymously(this.auth)
-        console.log('✅ Firebase anonymous auth successful')
+        // Keep whoever is already signed in; only visitors without an account become anonymous.
+        await this.auth.authStateReady()
+        if (!this.auth.currentUser) {
+          await signInAnonymously(this.auth)
+        }
+        this.user = this.auth.currentUser
+        console.log('✅ Firebase auth ready')
       } catch (authError) {
         // Silently handle auth errors - this is expected in some configurations
         // Don't throw error, just continue without auth
@@ -704,7 +709,11 @@ class FirebaseService {
       
       // If not found, try to load chunks
       const chunksRef = collection(this.db, 'conversationMemory')
-      const chunksQuery = query(chunksRef, where('projectId', '==', projectId))
+      const chunksQuery = query(
+        chunksRef,
+        where('userId', '==', this.user?.uid || 'anonymous'),
+        where('projectId', '==', projectId)
+      )
       const chunksSnapshot = await getDocs(chunksQuery)
       
       if (!chunksSnapshot.empty) {
@@ -989,7 +998,11 @@ class FirebaseService {
       await this.initialize()
       
       const patternsRef = collection(this.db, 'aiLearningPatterns')
-      const q = query(patternsRef, where('projectId', '==', projectId))
+      const q = query(
+        patternsRef,
+        where('userId', '==', this.user?.uid || 'anonymous'),
+        where('projectId', '==', projectId)
+      )
       const patternsSnapshot = await getDocs(q)
       
       const patterns = []

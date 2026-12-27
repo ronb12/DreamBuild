@@ -1,193 +1,194 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // ===== PROJECTS =====
-    // Users can read/write their own projects
+
+    // Anonymous sign-in counts as signed in, so visitors without an account still get
+    // their own private space. Anything not listed here is denied.
+    function signedIn() {
+      return request.auth != null;
+    }
+    function ownsExisting() {
+      return signedIn() && resource.data.userId == request.auth.uid;
+    }
+    function ownsIncoming() {
+      return signedIn() && request.resource.data.userId == request.auth.uid;
+    }
+    // Lets the app tell "nothing saved yet" apart from "not allowed".
+    function missing() {
+      return signedIn() && resource == null;
+    }
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    function addsOne(field) {
+      return request.resource.data[field] == resource.data.get(field, 0) + 1;
+    }
+
+    // ===== PRIVATE TO EACH USER =====
     match /projects/{projectId} {
-      allow read, write: if request.auth != null && 
-        request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userId;
+      allow get: if missing() || ownsExisting();
+      allow list, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
     }
-    
-    // ===== PROJECT CONTEXTS =====
-    // Allow anonymous access for demo purposes
+
     match /projectContexts/{projectId} {
-      allow read, write: if true;
-      allow create: if true;
+      allow get: if missing() || ownsExisting();
+      allow list, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
     }
-    
-    // ===== PROJECT FILES =====
-    // Allow anonymous access for demo purposes
+
     match /projectFiles/{projectId} {
-      allow read, write: if true;
-      allow create: if true;
+      allow get: if missing() || ownsExisting();
+      allow list, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
     }
-    
-    // ===== CONVERSATION MEMORY =====
-    // Allow anonymous access for demo purposes
+
     match /conversationMemory/{projectId} {
-      allow read, write: if true;
-      allow create: if true;
+      allow get: if missing() || ownsExisting();
+      allow list, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
     }
-    
-    // ===== CONVERSATIONS =====
-    // Allow anonymous access for demo purposes
+
     match /conversations/{conversationId} {
-      allow read, write: if true;
-      allow create: if true;
+      allow get: if missing() || ownsExisting();
+      allow list, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
     }
-    
-    // ===== COLLABORATION FEATURES =====
-    
-    // Project Presence - Users can read/write their own presence
-    match /projectPresence/{presenceId} {
-      allow read, write: if request.auth != null && 
-        request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userId;
+
+    match /conversationSessions/{sessionId} {
+      allow get: if missing() || ownsExisting();
+      allow list, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
     }
-    
-    // Cursors - Users can read all cursors, write their own
-    match /cursors/{cursorId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userId;
+
+    match /aiResponses/{responseId} {
+      allow get: if missing() || ownsExisting();
+      allow list, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
     }
-    
-    // Comments - Users can read all comments, write their own
-    match /comments/{commentId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userId;
-    }
-    
-    // Versions - Users can read all versions, write their own
-    match /versions/{versionId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userId;
-    }
-    
-    // File Changes - Users can read all changes, write their own
-    match /fileChanges/{changeId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userId;
-    }
-    
-    // ===== TEMPLATES =====
-    // Templates are public read/write for demo purposes
-    match /templates/{templateId} {
-      allow read, write: if true;
-      allow create: if true;
-    }
-    
-    // ===== AI LEARNING PATTERNS =====
-    // Users can read/write their own learning patterns
+
     match /aiLearningPatterns/{patternId} {
-      allow read, write: if request.auth != null && 
-        request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userId;
+      allow get: if missing() || ownsExisting();
+      allow list, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
     }
-    
-    // ===== USERS =====
-    // Allow anonymous access for demo purposes
-    match /users/{userId} {
-      allow read, write: if true;
-      allow create: if true;
-    }
-    
-    // ===== USER PREFERENCES =====
-    // Users can read/write their own preferences
-    match /userPreferences/{userId} {
-      allow read, write: if request.auth != null && 
-        request.auth.uid == userId;
-    }
-    
-    // ===== DEPLOYMENT RECORDS =====
-    // Users can read/write their own deployment records
+
     match /deployments/{deploymentId} {
-      allow read, write: if request.auth != null && 
-        request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userId;
+      allow get: if missing() || ownsExisting();
+      allow list, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
     }
-    
-    // ===== PROJECT SHARING =====
-    // Users can share projects with specific users
+
+    match /notifications/{notificationId} {
+      allow read, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+
+    match /analytics/{analyticsId} {
+      allow read, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+
+    match /users/{userId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /userPreferences/{userId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    // ===== COLLABORATION =====
+    match /projectPresence/{presenceId} {
+      allow read, delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+
+    match /cursors/{cursorId} {
+      allow read: if signedIn();
+      allow delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+
+    match /comments/{commentId} {
+      allow read: if signedIn();
+      allow delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+
+    match /versions/{versionId} {
+      allow read: if signedIn();
+      allow delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+
+    match /fileChanges/{changeId} {
+      allow read: if signedIn();
+      allow delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+    }
+
     match /projectShares/{shareId} {
-      allow read: if request.auth != null && (
+      allow read: if signedIn() && (
         request.auth.uid == resource.data.ownerId ||
         request.auth.uid in resource.data.sharedWith
       );
-      allow write: if request.auth != null && 
-        request.auth.uid == resource.data.ownerId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.ownerId;
+      allow delete: if signedIn() && request.auth.uid == resource.data.ownerId;
+      allow create: if signedIn() && request.auth.uid == request.resource.data.ownerId;
+      allow update: if signedIn() && request.auth.uid == resource.data.ownerId
+        && request.auth.uid == request.resource.data.ownerId;
     }
-    
-    // ===== NOTIFICATIONS =====
-    // Users can read/write their own notifications
-    match /notifications/{notificationId} {
-      allow read, write: if request.auth != null && 
-        request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userId;
+
+    // ===== PUBLIC TO READ =====
+    match /templates/{templateId} {
+      allow read: if true;
+      allow delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
     }
-    
-    // ===== ANALYTICS =====
-    // Users can read their own analytics
-    match /analytics/{analyticsId} {
-      allow read, write: if request.auth != null && 
-        request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userId;
-    }
-    
-    // ===== APPS =====
-    // Allow anonymous access for demo purposes
+
+    // Gallery listing. Visitors may add one like at a time and nothing else.
     match /apps/{appId} {
-      // Allow public read access for public apps
-      allow read: if resource.data.isPublic == true;
-      // Allow anonymous write and delete for demo purposes
-      allow write: if true;
-      allow delete: if true;
-      allow create: if true;
+      allow read: if resource.data.isPublic == true || ownsExisting();
+      allow delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if (ownsExisting() && ownsIncoming())
+        || (signedIn() && resource.data.isPublic == true
+            && changedOnly(['likes', 'lastLikedAt', 'lastLikedBy']) && addsOne('likes'));
     }
-    
-    // ===== CACHED PROMPTS =====
-    // Allow anonymous access for prompt caching system
+
+    // Published apps are public web pages. Visitors may add one view or like at a time.
+    match /hostedApps/{appId} {
+      allow get: if true;
+      allow list: if resource.data.isPublic == true || ownsExisting();
+      allow delete: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if (ownsExisting() && ownsIncoming())
+        || (signedIn() && (
+              (changedOnly(['views', 'lastViewedAt']) && addsOne('views'))
+              || (changedOnly(['likes', 'lastLikedAt', 'lastLikedBy']) && addsOne('likes'))));
+    }
+
+    // Shared answers are reused for everyone, so only the server and admin scripts may write
+    // them. Otherwise one visitor could plant code that other people then run.
     match /cached_prompts/{promptId} {
-      allow read, write: if true;
-      allow create: if true;
-      allow delete: if true;
-    }
-    
-    // ===== CONVERSATION SESSIONS =====
-    // Allow anonymous access for conversation sessions
-    match /conversationSessions/{sessionId} {
-      allow read, write: if true;
-      allow create: if true;
-      allow delete: if true;
-    }
-    
-    // ===== AI RESPONSES =====
-    // Allow anonymous access for AI response caching
-    match /aiResponses/{responseId} {
-      allow read, write: if true;
-      allow create: if true;
-      allow delete: if true;
+      allow read: if signedIn();
+      allow write: if false;
     }
   }
 }
